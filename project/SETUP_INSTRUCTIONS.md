@@ -10,29 +10,36 @@
 ### Step 1: Access Your Supabase Project
 1. Go to [supabase.com](https://supabase.com)
 2. Sign in to your account
-3. Open your project: `https://supabase.com/dashboard/project/fxlhcbslyvohatcanqlw`
+3. Open your project: `https://supabase.com/dashboard/project/your_project_ref`
 
 ### Step 2: Run Database Schema
-1. In your Supabase dashboard, go to **SQL Editor**
-2. Click **"New Query"**
-3. Copy the entire content from `database_setup.sql` file
-4. Paste it into the SQL editor
-5. Click **"Run"** to execute the script
+In your Supabase dashboard, open **SQL Editor**. For each file below, in this order, click **"New Query"**, paste the whole file and click **"Run"**:
+
+1. `create_tables_step_by_step.sql` creates the main tables
+2. `add_wishlist_table.sql` creates the wishlist table
+3. `secure_rls_policies.sql` sets who can read and change what
+
+**Already have a running project?** Run `check_rls_policies.sql` to see your current rules (it changes nothing), then `secure_rls_policies.sql`, then the check again. The "warning" column should be empty for the app's tables.
+
+Don't run any other policy script after `secure_rls_policies.sql`. One open policy is enough to undo it.
 
 ### Step 3: Verify Database Setup
 After running the script, you should see:
-- ✅ 5 tables created: `users`, `transactions`, `groups`, `group_members`, `group_goals`
+- ✅ 6 tables created: `users`, `transactions`, `groups`, `group_members`, `group_goals`, `wishlist_items`
 - ✅ Row Level Security (RLS) enabled on all tables
 - ✅ Proper indexes created for performance
 - ✅ Automatic user profile creation trigger set up
 
 ## 🔑 Environment Configuration
 
-Your `.env` file is already configured with:
+1. Copy `.env.example` to `.env` in the same folder. The app does not build without a `.env` file.
+2. Replace the placeholders with your own values from the Supabase dashboard, under **Project Settings** → **API Keys**:
 ```
-SUPABASE_URL=https://fxlhcbslyvohatcanqlw.supabase.co
-SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ4bGhjYnNseXZvaGF0Y2FucWx3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc2NzI5OTUsImV4cCI6MjA3MzI0ODk5NX0.IlIx3JoyMWmSNyfoyCYxmKUdVdofJF7sOwv5Fvw7z9E
+SUPABASE_URL=your_supabase_url_here
+SUPABASE_ANON_KEY=your_supabase_anon_key_here
 ```
+
+`.env` is ignored by git, so keep your real values there and nowhere else. Never put the `service_role` key in this app: it skips every access rule.
 
 ## 👤 Create Test User Account
 
@@ -98,7 +105,7 @@ INSERT INTO transactions (user_id, amount, type, category, note, date) VALUES
 ### Common Issues:
 
 1. **"Table doesn't exist" error**:
-   - Make sure you ran the complete `database_setup.sql` script
+   - Make sure you ran all three scripts from Step 2 of the database setup
    - Check if RLS policies are enabled
 
 2. **Authentication errors**:
@@ -114,6 +121,7 @@ Run this test to verify everything is working:
 ```bash
 dart run test_connection.dart
 ```
+The test does not sign in, so "permission denied" for each table is expected: it means the access rules work.
 
 ## 📱 App Features
 
