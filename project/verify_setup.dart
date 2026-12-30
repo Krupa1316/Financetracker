@@ -8,7 +8,7 @@ void main() async {
     '.env',
     'pubspec.yaml',
     'lib/main.dart',
-    'database_setup.sql',
+    'secure_rls_policies.sql',
   ];
   
   bool allFilesExist = true;
@@ -67,12 +67,12 @@ void main() async {
   }
   
   print('\n📋 Setup Checklist:');
-  print('□ 1. Run the database_setup.sql script in Supabase SQL Editor');
-  print('□ 2. Update .env file with your Supabase credentials (if needed)');
+  print('□ 1. Run the three SQL scripts listed in SETUP_INSTRUCTIONS.md in Supabase SQL Editor');
+  print('□ 2. Copy .env.example to .env and add your Supabase credentials');
   print('□ 3. Run: flutter pub get');
   print('□ 4. Run: dart run test_connection.dart');
   print('□ 5. Run: flutter run');
   
-  print('\n🎯 Your Supabase project URL: https://supabase.com/dashboard/project/fxlhcbslyvohatcanqlw');
+  print('\n🎯 Your Supabase project URL: https://supabase.com/dashboard/project/your_project_ref');
   print('\n✨ Setup verification complete!');
 }
