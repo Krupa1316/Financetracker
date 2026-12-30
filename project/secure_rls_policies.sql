@@ -136,9 +136,11 @@ create policy "Members read group memberships" on public.group_members
   for select to authenticated
   using (group_id in (select private.current_user_group_ids()));
 
+-- These columns allow empty values, but the app cannot display them. Without the checks
+-- below, one member could break a list for the whole group.
 create policy "Users join groups as themselves" on public.group_members
   for insert to authenticated
-  with check (user_id = (select auth.uid()));
+  with check (user_id = (select auth.uid()) and joined_at is not null);
 
 create policy "Members read goals" on public.group_goals
   for select to authenticated
@@ -146,12 +148,19 @@ create policy "Members read goals" on public.group_goals
 
 create policy "Members add own goals" on public.group_goals
   for insert to authenticated
-  with check (user_id = (select auth.uid()) and group_id in (select private.current_user_group_ids()));
+  with check (
+    user_id = (select auth.uid())
+    and group_id in (select private.current_user_group_ids())
+    and num_nulls(target_amount, current_amount, priority_level, created_at) = 0
+  );
 
 create policy "Members update goals" on public.group_goals
   for update to authenticated
   using (group_id in (select private.current_user_group_ids()))
-  with check (group_id in (select private.current_user_group_ids()));
+  with check (
+    group_id in (select private.current_user_group_ids())
+    and num_nulls(target_amount, current_amount, priority_level, created_at) = 0
+  );
 
 create policy "Goal creators delete own goals" on public.group_goals
   for delete to authenticated

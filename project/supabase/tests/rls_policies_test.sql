@@ -4,7 +4,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(45);
+select plan(50);
 
 -- Test people: alice owns a group, bob joins it, eve stays outside.
 create function pg_temp.sign_in(person text) returns void language sql as $$
@@ -76,9 +76,15 @@ select lives_ok(
       email = excluded.email, base_color = excluded.base_color$$,
   'the sign-up upsert works on an existing profile, whatever the email case');
 
+select lives_ok(
+  $$update public.users set base_color = '#EF4444'$$, 'changing a colour touches only the user''s own profile');
 select throws_ok(
-  $$insert into public.users (id, name, email) values (gen_random_uuid(), 'Fake', 'fake@example.test')$$,
-  '42501', null, 'a user cannot create a profile for someone else');
+  $$insert into public.users (id, name, email) values (gen_random_uuid(), 'Fake', 'alice@example.test')$$,
+  '42501', null, 'a user cannot create a profile under another ID');
+select throws_ok(
+  $$insert into public.users (id, name, email) values
+    ('a0000000-0000-4000-8000-000000000001', 'Fake', 'victim@example.test')$$,
+  '42501', null, 'a user cannot create a profile with another email address');
 select throws_ok(
   $$update public.users set email = 'victim@example.test' where id = 'a0000000-0000-4000-8000-000000000001'$$,
   '42501', null, 'a user cannot claim another email address');
@@ -102,6 +108,10 @@ select is_empty('select id from public.groups', 'a non-member sees no groups');
 select is_empty('select id from public.group_members', 'a non-member sees no memberships');
 select is_empty('select id from public.group_goals', 'a non-member sees no goals');
 
+select throws_ok(
+  $$insert into public.group_members (group_id, user_id, joined_at) values
+    ('90000000-0000-4000-8000-000000000009', 'b0000000-0000-4000-8000-000000000002', null)$$,
+  '42501', null, 'a user cannot join without a join date');
 select lives_ok(
   $$insert into public.group_members (group_id, user_id) values
     ('90000000-0000-4000-8000-000000000009', 'b0000000-0000-4000-8000-000000000002')$$,
@@ -117,6 +127,12 @@ select results_eq(
   $$select title, target_amount::int, current_amount::int, priority_level, user_id from public.group_goals$$,
   $$values ('Sofa', 500, 0, 3, 'a0000000-0000-4000-8000-000000000001'::uuid)$$,
   'a member can change only the priority of another member''s goal');
+select throws_ok(
+  $$update public.group_goals set priority_level = null$$, '42501', null, 'a member cannot blank a priority');
+select throws_ok(
+  $$insert into public.group_goals (group_id, user_id, title, target_amount) values
+    ('90000000-0000-4000-8000-000000000009', 'b0000000-0000-4000-8000-000000000002', 'Blank', null)$$,
+  '42501', null, 'a member cannot add a goal without an amount');
 delete from public.group_goals;
 select is((select count(*)::int from public.group_goals), 1, 'a member cannot delete another member''s goal');
 select throws_ok(
@@ -139,7 +155,7 @@ select throws_ok(
   $$insert into public.transactions (user_id, amount, type, category) values
     ('a0000000-0000-4000-8000-000000000001', 1, 'income', 'Fake')$$,
   '42501', null, 'a user cannot add a transaction to another account');
-update public.group_goals set title = 'Hacked';
+update public.group_goals set title = 'Hacked', priority_level = 1;
 delete from public.group_goals;
 update public.transactions set amount = 0;
 delete from public.transactions;
@@ -147,7 +163,8 @@ delete from public.wishlist_items;
 
 -- --------------------------------------------------- alice's data is untouched
 select pg_temp.sign_in('alice');
-select results_eq('select title from public.group_goals', array['Sofa'], 'the outsider changed no goals');
+select results_eq(
+  'select title, priority_level from public.group_goals', $$values ('Sofa', 3)$$, 'the outsider changed no goals');
 select results_eq('select amount::int from public.transactions', array[10], 'the outsider changed no transactions');
 select results_eq('select title from public.wishlist_items', array['Lamp'], 'the outsider changed no wishlist items');
 

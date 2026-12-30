@@ -43,6 +43,6 @@ void main() async {
     print('\n🔧 Troubleshooting:');
     print('1. Check if .env file exists and has correct values');
     print('2. Verify Supabase project is active');
-    print('3. Run the database_setup.sql script in Supabase SQL Editor');
+    print('3. Run the three SQL scripts listed in SETUP_INSTRUCTIONS.md in Supabase SQL Editor');
   }
 }
